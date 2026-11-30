@@ -17,6 +17,7 @@ describe('Auth controller (e2e)', () => {
     await app.init();
   });
 
+  // Close, otherwise Jest will be loading.
   afterAll(async () => {
     await app.close();
   });
