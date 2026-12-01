@@ -1,3 +1,5 @@
+process.env.JWT_SECRET = 'test-secret';
+process.env.JWT_REFRESH_SECRET = 'test-secret';
 import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -9,9 +11,6 @@ describe('Auth controller (e2e)', () => {
   let jwtService: JwtService;
 
   beforeAll(async () => {
-    process.env.JWT_SECRET = 'test-secret';
-    process.env.JWT_REFRESH_SECRET = 'test-secret';
-
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -30,7 +29,7 @@ describe('Auth controller (e2e)', () => {
     await request(app.getHttpServer()).get('/auth/admin').expect(401);
   });
 
-  it('GET /auth/admin → 403 для USER', async () => {
+  it('GET /auth/admin → 403 for USER', async () => {
     const token = jwtService.sign({ sub: 'u1', role: 'USER' });
 
     await request(app.getHttpServer())
