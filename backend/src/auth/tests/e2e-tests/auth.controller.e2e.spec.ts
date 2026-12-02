@@ -37,4 +37,13 @@ describe('Auth controller (e2e)', () => {
       .set('Authorization', `Bearer ${token}`)
       .expect(403);
   });
+
+  it('GET /auth/admin → 200 for ADMIN', async () => {
+    const token = jwtService.sign({ sub: 'u1', role: 'ADMIN' });
+
+    await request(app.getHttpServer())
+      .get('/auth/admin')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+  });
 });
