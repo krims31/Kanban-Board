@@ -3,7 +3,6 @@ import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../../../app.module';
-
 describe('Auth controller (e2e)', () => {
   let app: INestApplication;
   let jwtService: JwtService;
@@ -43,5 +42,20 @@ describe('Auth controller (e2e)', () => {
       .get('/auth/admin')
       .set('Authorization', `Bearer ${token}`)
       .expect(200);
+  });
+
+  it('GET /auth/me -> 401 without the token', async () => {
+    await request(app.getHttpServer()).get('/auth/me').expect(401);
+  });
+
+  it('GET /auth/me -> 200 with valid token', async () => {
+    const token = jwtService.sign({ sub: 'u1', role: 'USER' });
+
+    const res = await request(app.getHttpServer())
+      .get('/auth/me')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+
+    expect(res.body).toMatchObject({ sub: 'u1', role: 'USER' });
   });
 });
