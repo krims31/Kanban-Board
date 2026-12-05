@@ -22,6 +22,7 @@ describe('Auth controller (e2e)', () => {
     await app.close();
   });
 
+  // Admin
   it('GET /auth/admin → 401 without the token', async () => {
     await request(app.getHttpServer()).get('/auth/admin').expect(401);
   });
@@ -44,6 +45,7 @@ describe('Auth controller (e2e)', () => {
       .expect(200);
   });
 
+  // Me
   it('GET /auth/me -> 401 without the token', async () => {
     await request(app.getHttpServer()).get('/auth/me').expect(401);
   });
