@@ -60,4 +60,22 @@ describe('Auth controller (e2e)', () => {
 
     expect(res.body).toMatchObject({ sub: 'u1', role: 'USER' });
   });
+
+  // Login
+  it('POST /auth/login -> 400 with empty email', async () => {
+    await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ email: '', password: '123' })
+      .expect(400);
+  });
+
+  it('POST /auth/login → 201 with valid credentials', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ email: 'a@b.c', password: '123' })
+      .expect(201);
+
+    expect(res.body).toHaveProperty('access-token');
+    expect(res.body).toHaveProperty('refresh-token');
+  });
 });
