@@ -3,6 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../../../app.module';
+
 describe('Auth controller (e2e)', () => {
   let app: INestApplication;
   let jwtService: JwtService;
@@ -14,6 +15,8 @@ describe('Auth controller (e2e)', () => {
 
     jwtService = moduleRef.get(JwtService);
     app = moduleRef.createNestApplication();
+
+    // Loading and initialization app.
     await app.init();
   });
 
