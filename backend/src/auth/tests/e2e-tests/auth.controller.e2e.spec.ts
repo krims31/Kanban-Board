@@ -78,7 +78,7 @@ describe('Auth controller (e2e)', () => {
       .send({ email: 'a@b.c', password: '123' })
       .expect(201);
 
-    expect(res.body).toHaveProperty('access-token');
-    expect(res.body).toHaveProperty('refresh-token');
+    expect(res.body).toHaveProperty('access_token');
+    expect(res.body).toHaveProperty('refresh_token');
   });
 });
