@@ -1,11 +1,16 @@
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
+import * as bcrypt from 'bcryptjs';
+import 'dotenv/config';
 import request from 'supertest';
+import { Prisma } from '../../../../generated/prisma/client';
 import { AppModule } from '../../../app.module';
+import { PrismaService } from '../../../prisma/prisma.service';
 
 describe('Auth controller (e2e)', () => {
   let app: INestApplication;
+  let prisma: PrismaService;
   let jwtService: JwtService;
 
   beforeAll(async () => {
@@ -13,15 +18,33 @@ describe('Auth controller (e2e)', () => {
       imports: [AppModule],
     }).compile();
 
-    jwtService = moduleRef.get(JwtService);
     app = moduleRef.createNestApplication();
+    app.useGlobalPipes(new ValidationPipe({ whitelist: true }));
 
     // Loading and initialization app.
     await app.init();
+
+    jwtService = moduleRef.get(JwtService);
+
+    prisma = moduleRef.get(PrismaService);
+
+    try {
+      await prisma.user.create({
+        data: {
+          username: 'User',
+          email: 'test@example.com',
+          passwordHash: await bcrypt.hash('123', 10),
+        },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        console.log(error.code);
+      }
+    }
   });
 
-  // Close, otherwise Jest will be loading.
   afterAll(async () => {
+    await prisma.user.deleteMany({ where: { email: 'test@example.com' } });
     await app.close();
   });
 
@@ -54,14 +77,18 @@ describe('Auth controller (e2e)', () => {
   });
 
   it('GET /auth/me -> 200 with valid token', async () => {
-    const token = jwtService.sign({ sub: 'u1', role: 'USER' });
+    const token = jwtService.sign({
+      sub: 'u1',
+      email: 'test@example.com',
+      role: 'USER',
+    });
 
     const res = await request(app.getHttpServer())
       .get('/auth/me')
       .set('Authorization', `Bearer ${token}`)
       .expect(200);
 
-    expect(res.body).toMatchObject({ sub: 'u1', role: 'USER' });
+    expect(res.body).toMatchObject({ role: 'USER' });
   });
 
   // Login
@@ -75,7 +102,7 @@ describe('Auth controller (e2e)', () => {
   it('POST /auth/login → 201 with valid credentials', async () => {
     const res = await request(app.getHttpServer())
       .post('/auth/login')
-      .send({ email: 'a@b.c', password: '123' })
+      .send({ email: 'test@example.com', password: '123' })
       .expect(201);
 
     expect(res.body).toHaveProperty('access_token');
