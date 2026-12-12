@@ -11,6 +11,7 @@ import { PrismaService } from '../../../prisma/prisma.service';
 describe('Auth controller (e2e)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
+  let testUserId: string;
   let jwtService: JwtService;
 
   beforeAll(async () => {
@@ -29,13 +30,14 @@ describe('Auth controller (e2e)', () => {
     prisma = moduleRef.get(PrismaService);
 
     try {
-      await prisma.user.create({
+      const createUser = await prisma.user.create({
         data: {
           username: 'User',
           email: 'test@example.com',
           passwordHash: await bcrypt.hash('123', 10),
         },
       });
+      testUserId = createUser.id;
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         console.log(error.code);
@@ -107,5 +109,19 @@ describe('Auth controller (e2e)', () => {
 
     expect(res.body).toHaveProperty('access_token');
     expect(res.body).toHaveProperty('refresh_token');
+  });
+
+  // Logout
+  it('POST /auth/logout -> 401 without token', async () => {
+    await request(app.getHttpServer()).post('/auth/logout').expect(401);
+  });
+
+  it('POST /auth/logout -> 201 with valid credentials', async () => {
+    const token = jwtService.sign({ sub: testUserId, role: 'USER' });
+
+    await request(app.getHttpServer())
+      .post('/auth/logout')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(201);
   });
 });
