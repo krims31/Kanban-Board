@@ -124,4 +124,6 @@ describe('Auth controller (e2e)', () => {
       .set('Authorization', `Bearer ${token}`)
       .expect(201);
   });
+
+  // Refresh
 });
