@@ -12,6 +12,7 @@ const STORAGE_KEY = 'app-color-theme'
 export const ThemeContext = createContext<{
   theme: Theme
   setTheme: (t: Theme) => void
+
   toggleTheme: () => void
 } | null>(null)
 

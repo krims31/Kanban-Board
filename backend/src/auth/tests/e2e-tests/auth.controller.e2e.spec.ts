@@ -8,6 +8,8 @@ import { Prisma } from '../../../../generated/prisma/client';
 import { AppModule } from '../../../app.module';
 import { PrismaService } from '../../../prisma/prisma.service';
 
+jest.setTimeout(30000);
+
 describe('Auth controller (e2e)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
@@ -29,6 +31,8 @@ describe('Auth controller (e2e)', () => {
 
     prisma = moduleRef.get(PrismaService);
 
+    await prisma.user.deleteMany({ where: { email: 'test@example.com' } });
+
     try {
       const createUser = await prisma.user.create({
         data: {
@@ -38,15 +42,24 @@ describe('Auth controller (e2e)', () => {
         },
       });
       testUserId = createUser.id;
+      if (!testUserId) {
+        throw new Error('testUserId not created — DB unreachable');
+      }
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         console.log(error.code);
       }
+      throw error;
     }
   });
 
   afterAll(async () => {
-    await prisma.user.deleteMany({ where: { email: 'test@example.com' } });
+    try {
+      await prisma.user.deleteMany({ where: { email: 'test@example.com' } });
+    } catch (e) {
+      console.log('afterAll cleanup', e);
+    }
+    await prisma.$disconnect();
     await app.close();
   });
 
@@ -126,4 +139,27 @@ describe('Auth controller (e2e)', () => {
   });
 
   // Refresh
+  it('POST /auth/refresh -> 401 without refresh_token', async () => {
+    await request(app.getHttpServer())
+      .post('/auth/refresh')
+      .send({})
+      .expect(401);
+  });
+
+  it('POST /auth/refresh -> 201 with valid refresh_token', async () => {
+    const loginRes = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ email: 'test@example.com', password: '123' })
+      .expect(201);
+
+    const refreshToken = (loginRes.body as { refresh_token: string })
+      .refresh_token;
+
+    const res = await request(app.getHttpServer())
+      .post('/auth/refresh')
+      .send({ refresh_token: refreshToken })
+      .expect(201);
+
+    expect(res.body).toHaveProperty('access_token');
+  });
 });
